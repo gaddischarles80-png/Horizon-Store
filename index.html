@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Horizon Life OS | The System</title>
+  
+  <script src="https://gumroad.com/js/gumroad.js"></script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gold: '#D4AF37',       /* Source Gold - NOT Green */
+            'gold-matte': '#C5A028',
+            void: '#050505',       /* Deep Black */
+            signal: '#FFFFFF',     /* High Contrast Text */
+            'gray-horizon': '#A3A3A3',
+            beast: '#EF4444',      /* Red for Beast Mode */
+          },
+          fontFamily: {
+            mono: ['Courier New', 'Courier', 'monospace'],
+            display: ['Helvetica Neue', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body { background-color: #050505; color: white; }
+    .grid-lines {
+      background-image: 
+        linear-gradient(rgba(51, 51, 51, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(51, 51, 51, 0.3) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .terminal-border { border: 1px solid #333; }
+    .terminal-border-gold { border: 1px solid #D4AF37; }
+    /* Icon sizing helper */
+    .lucide { width: 1em; height: 1em; display: inline-block; vertical-align: middle; }
+  </style>
+</head>
+<body>
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- ICONS ---
+    const IconWrapper = ({ children, size = 24, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+    );
+    const Terminal = (props) => (<IconWrapper {...props}><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></IconWrapper>);
+    const Shield = (props) => (<IconWrapper {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></IconWrapper>);
+    const Clock = (props) => (<IconWrapper {...props}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></IconWrapper>);
+    const Brain = (props) => (<IconWrapper {...props}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z" /><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" /></IconWrapper>);
+    const Zap = (props) => (<IconWrapper {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></IconWrapper>);
+    const Check = (props) => (<IconWrapper {...props}><polyline points="20 6 9 17 4 12" /></IconWrapper>);
+    const AlertTriangle = (props) => (<IconWrapper {...props}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></IconWrapper>);
+    const Lock = (props) => (<IconWrapper {...props}><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></IconWrapper>);
+
+    // --- MAIN COMPONENTS ---
+
+    function ProtocolCard({ name, description, steps }) {
+      return (
+        <div className="terminal-border bg-[#0a0a0a] p-6 relative group hover:border-gold-matte transition-colors">
+          <div className="absolute top-0 left-0 w-full h-[2px] bg-gold" />
+          <h3 className="font-mono text-gold font-bold text-lg mb-2">{name}</h3>
+          <p className="text-gray-horizon text-sm mb-4">{description}</p>
+          <ol className="space-y-2">
+            {steps.map((step, i) => (
+              <li key={i} className="font-mono text-sm text-signal flex gap-3">
+                <span className="text-gold-matte">{(i + 1).toString().padStart(2, '0')}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    }
+
+    function FeatureItem({ icon, title, description }) {
+      return (
+        <div className="flex gap-4">
+          <div className="text-gold shrink-0 mt-1">{icon}</div>
+          <div>
+            <h3 className="font-mono font-bold text-signal mb-1">{title}</h3>
+            <p className="text-gray-horizon text-sm">{description}</p>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [scrolled, setScrolled] = useState(false);
+
+      useEffect(() => {
+        const handleScroll = () => setScrolled(window.scrollY > 50);
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, []);
+
+      return (
+        <div className="min-h-screen bg-void text-signal grid-lines">
+          {/* Header */}
+          <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+            scrolled ? 'bg-black/90 backdrop-blur border-b border-[#222]' : 'bg-transparent'
+          }`}>
+            <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+              <div className="font-mono text-lg font-bold tracking-wider">
+                HORIZON<span className="text-gold">_</span>OS
+              </div>
+              <div className="hidden sm:flex items-center gap-2 text-sm font-mono text-gray-horizon">
+                <span className="text-gold">v1.0</span>
+                <span>|</span>
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 bg-gold" />
+                  SYSTEM: ONLINE
+                </span>
+              </div>
+            </div>
+          </header>
+
+          {/* Hero Section */}
+          <section className="min-h-screen flex items-center justify-center pt-20 pb-16 px-6">
+            <div className="max-w-4xl mx-auto text-center">
+              <div className="font-mono text-gold text-sm uppercase tracking-[0.2em] mb-6">
+                The Operating System for Sovereignty
+              </div>
+              
+              <h1 className="font-display text-5xl sm:text-6xl md:text-7xl font-bold mb-6 leading-tight">
+                Own Your <span className="text-gold">1,440</span>
+              </h1>
+              
+              <p className="text-xl text-gray-horizon max-w-2xl mx-auto mb-4">
+                Not a wellness app. Not a habit tracker. 
+                A system for reclaiming your minutes from the Beast.
+              </p>
+              
+              <div className="font-mono text-sm text-gray-horizon mb-10">
+                Built at 3 AM. For people who need something that actually works.
+              </div>
+
+              {/* BUY BUTTON (Triggers Overlay) */}
+              <div className="max-w-md mx-auto mb-8">
+                <a 
+                  href="https://horizonos.gumroad.com/l/usknx"
+                  data-gumroad-single-product="true"
+                  className="inline-block w-full bg-gold text-black font-mono font-bold text-lg py-4 hover:shadow-[0_0_20px_rgba(212,175,55,0.6)] transition-all transform hover:scale-[1.02]"
+                >
+                  GET HORIZON OS — $47
+                </a>
+                <p className="mt-4 text-xs text-gray-horizon font-mono">
+                  Instant Access. Lifetime Updates.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* The Problem Section */}
+          <section className="py-24 px-6 border-t border-[#222]">
+            <div className="max-w-4xl mx-auto">
+              <div className="font-mono text-gold text-sm uppercase tracking-wider mb-4">
+                01 // THE PROBLEM
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold mb-8">
+                The Beast Is Running Your Life
+              </h2>
+              
+              <div className="grid md:grid-cols-2 gap-8 mb-12">
+                <div className="terminal-border bg-[#0a0a0a] p-6">
+                  <div className="flex items-center gap-3 text-beast mb-4">
+                    <AlertTriangle size={24} />
+                    <span className="font-mono font-bold">BEAST DETECTED</span>
+                  </div>
+                  <ul className="space-y-3 font-mono text-sm">
+                    <li className="flex gap-3"><span className="text-beast">→</span><span>Scroll impulse at 9 seconds</span></li>
+                    <li className="flex gap-3"><span className="text-beast">→</span><span>"I deserve this" rationalization</span></li>
+                    <li className="flex gap-3"><span className="text-beast">→</span><span>Hours lost to the void</span></li>
+                    <li className="flex gap-3"><span className="text-beast">→</span><span>Shame spiral activated</span></li>
+                  </ul>
+                </div>
+                
+                <div className="space-y-6">
+                  <p className="text-gray-horizon">The Beast isn't a metaphor. It's your midbrain—the ancient part of your brain that controls impulse, craving, and immediate gratification.</p>
+                  <div className="terminal-border-gold bg-gold/5 p-4">
+                    <p className="font-mono text-gold text-sm">"I built Horizon at 3 AM while relapsing. Not because I wanted to start a company. Because I needed to survive the night."</p>
+                    <p className="font-mono text-gray-horizon text-xs mt-2">— Charles Gaddis, Founder</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* The Solution Section */}
+          <section className="py-24 px-6 border-t border-[#222]">
+            <div className="max-w-4xl mx-auto">
+              <div className="font-mono text-gold text-sm uppercase tracking-wider mb-4">02 // THE SOLUTION</div>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold mb-8">Three Core Protocols</h2>
+              <div className="grid md:grid-cols-3 gap-6 mb-12">
+                <ProtocolCard name="THE ANCHOR" description="Stop a spiral in 60 seconds" steps={["PAUSE — Stop all motion", "BREATHE — One deep breath", "LABEL — 'This is the Beast'", "OWN — 'I own the next 15 min'", "ACT — Do one Sovereign thing"]} />
+                <ProtocolCard name="THE SCAN" description="Diagnostic of your state" steps={["ENVIRONMENT — Where are you?", "BODY — What do you feel?", "MIND — What is the Beast saying?", "MINUTES — How many owned today?"]} />
+                <ProtocolCard name="THE VOID" description="Create clean mental space" steps={["Close all tabs and apps", "Set a 15-minute timer", "Do ONE thing. Nothing else.", "Label Beast whispers, continue"]} />
+              </div>
+            </div>
+          </section>
+
+          {/* Features Section */}
+          <section className="py-24 px-6 border-t border-[#222]">
+            <div className="max-w-4xl mx-auto">
+              <div className="font-mono text-gold text-sm uppercase tracking-wider mb-4">03 // WHAT YOU GET</div>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold mb-12">The Horizon System</h2>
+              <div className="grid md:grid-cols-2 gap-8">
+                <FeatureItem icon={<Brain size={24} />} title="The Guardian" description="Your Sovereign Friend. An AI companion that helps you identify the Beast, run protocols, and own your minutes." />
+                <FeatureItem icon={<Shield size={24} />} title="Protocol Arsenal" description="Executable procedures for every situation. No motivation required. Just follow the steps." />
+                <FeatureItem icon={<Clock size={24} />} title="1,440 Tracker" description="Visualize your daily asset. See owned minutes vs. hijacked minutes in real-time." />
+                <FeatureItem icon={<Zap size={24} />} title="Emergency Override" description="When the Beast is too loud. Hard resets to stop spirals before they start." />
+              </div>
+            </div>
+          </section>
+
+          {/* Pricing Section */}
+          <section className="py-24 px-6 border-t border-[#222]">
+            <div className="max-w-2xl mx-auto text-center">
+              <div className="font-mono text-gold text-sm uppercase tracking-wider mb-4">04 // FOUNDER'S ACCESS</div>
+              
+              <div className="terminal-border-gold bg-[#0a0a0a] p-8 relative">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-black px-4">
+                  <span className="font-mono text-gold text-xs">LIMITED TO 100 FOUNDERS</span>
+                </div>
+                
+                <h2 className="font-display text-3xl font-bold mb-2">HORIZON LIFE OS</h2>
+                <p className="text-gray-horizon mb-6">Full system access + lifetime upgrades</p>
+                
+                <div className="flex items-baseline justify-center gap-2 mb-6">
+                  <span className="font-mono text-5xl font-bold text-gold">$47</span>
+                  <span className="font-mono text-gray-horizon line-through">$97</span>
+                </div>
+                
+                <ul className="text-left space-y-3 mb-8 max-w-sm mx-auto">
+                  {["The Guardian (AI companion)", "All core protocols", "1,440 Tracker", "Raw Feed processor", "Emergency overrides", "Lifetime upgrades", "Founder's Discord access"].map((item, i) => (
+                    <li key={i} className="flex items-center gap-3 font-mono text-sm">
+                      <Check size={16} className="text-gold shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                
+                <a 
+                  href="https://horizonos.gumroad.com/l/usknx"
+                  data-gumroad-single-product="true"
+                  className="block w-full bg-gold text-black font-mono font-bold py-4 hover:shadow-[0_0_15px_rgba(212,175,55,0.5)] transition-shadow"
+                >
+                  GET FOUNDER'S ACCESS — $47
+                </a>
+                
+                <p className="font-mono text-xs text-gray-horizon mt-4">
+                  30-day guarantee. If it doesn't help, full refund. No questions.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Footer */}
+          <footer className="py-12 px-6 border-t border-[#222]">
+            <div className="max-w-6xl mx-auto">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="font-mono text-sm text-gray-horizon">
+                  HORIZON LIFE OS <span className="text-gold">|</span> Built at 3 AM. Refined at dawn.
+                </div>
+                <div className="flex items-center gap-6 text-sm font-mono text-gray-horizon">
+                  <a href="https://twitter.com/Horizon_Life_OS" target="_blank" rel="noopener noreferrer" className="hover:text-gold transition-colors">X / Twitter</a>
+                  <a href="mailto:founder@horizonlifeos.com" className="hover:text-gold transition-colors">Contact</a>
+                </div>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
+
